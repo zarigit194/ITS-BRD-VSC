@@ -2,7 +2,7 @@
 ;* File Name          : main.s
 ;* Author             : Silke Behn (Vorlage), Zahra (Entwurf)
 ;* Version            : V1.0
-;* Date               : 01.06.2021
+;* Date               : 23.11.2026
 ;* Description        : GTP Praktikum Woche 4 - PrimzahlSieb
 ;*                    : Berechnung aller Primzahlen von 2 bis 1000 mit dem
 ;*                    : Sieb des Eratosthenes.
@@ -59,6 +59,43 @@ text	DCB	"Hallo liebes TI-Labor (asm-project)",0
 ;   - Gibt gleichzeitig den naechsten freien Index in "primzahlen" an
 
 ;********************************************
+; Entwurf in Java
+;********************************************
+; public class PrimzahlSieb {
+;     static final int MAX = 1000;
+;
+;     public static void main(String[] args) {
+;         byte[]  sieb       = new byte[MAX + 1]; // 1001 جعبه‌ی ۱ بایتی
+;         short[] primzahlen = new short[168];    // جعبه‌های ۲ بایتی برای جواب
+;         int anzahl = 0;
+;
+;         // 1. Initialisieren
+;         sieb[0] = 0;
+;         sieb[1] = 0;
+;         for (int i = 2; i <= MAX; i++) {
+;             sieb[i] = 1;
+;         }
+;
+;         // 2. Sieben
+;         for (int p = 2; p * p <= MAX; p++) {
+;             if (sieb[p] == 1) {
+;                 for (int k = p * p; k <= MAX; k += p) {
+;                     sieb[k] = 0;
+;                 }
+;             }
+;         }
+;
+;         // 3. Abspeichern
+;         for (int i = 2; i <= MAX; i++) {
+;             if (sieb[i] == 1) {
+;                 primzahlen[anzahl] = (short) i;
+;                 anzahl++;
+;             }
+;         }
+;     }
+; }
+
+;********************************************
 ; Code section, aligned on 8-byte boundery
 ;********************************************
 
@@ -88,6 +125,12 @@ main	PROC
 ; 1.2  Schleife: fuer i = 2 bis MAX
 ;          sieb[i] = 1 setzen
 ;          i um 1 erhoehen
+;
+; Pseudocode:
+;   sieb[0] = 0
+;   sieb[1] = 0
+;   fuer i = 2 bis MAX:
+;       sieb[i] = 1
 
 ; === Teil 2: Sieb (Vielfache streichen) ==============================
 ; Ziel: Alle Vielfachen von Primzahlen werden auf 0 gesetzt.
@@ -112,6 +155,16 @@ main	PROC
 ;
 ; 2.5      p um 1 erhoehen
 ;          zurueck zum Anfang der aeusseren Schleife (2.1)
+;
+; Pseudocode:
+;   p = 2
+;   solange p * p <= MAX:
+;       wenn sieb[p] == 1:
+;           k = p * p
+;           solange k <= MAX:
+;               sieb[k] = 0
+;               k = k + p
+;       p = p + 1
 
 ; === Teil 3: Abspeichern der Primzahlen ==============================
 ; Ziel: Das gesiebte Feld wird durchlaufen und jede Primzahl wird in
@@ -125,11 +178,22 @@ main	PROC
 ;          - Nein: nichts tun
 ; 3.4      i um 1 erhoehen
 ;          zurueck zum Anfang der Schleife (3.2)
+;
+; Pseudocode:
+;   anzahl = 0
+;   fuer i = 2 bis MAX:
+;       wenn sieb[i] == 1:
+;           primzahlen[anzahl] = i
+;           anzahl = anzahl + 1
 
 ; === Teil 4: Programmende ============================================
 ; Endlosschleife (aus der Vorlage), damit der Prozessor nicht in
 ; undefinierten Speicher weiterlaeuft. Das Ergebnis kann im Debugger
 ; im Feld "primzahlen" angesehen werden (anzahl sollte 168 sein).
+;
+; Pseudocode:
+;   wiederhole fuer immer:
+;       nichts tun
 
 forever	b	forever		; nowhere to retun if main ends
 		ENDP
