@@ -1,4 +1,4 @@
-PrimzahlSieb – GTP Praktikum Woche 4 und 5
+PrimzahlSieb – GTP Praktikum Woche 4, 5 und 6
 
 Konzept für ein Assemblerprogramm, das alle Primzahlen von 2 bis 1000 mit dem Sieb des Eratosthenes berechnet. Dieses Konzept wird in den folgenden Praktikumsterminen verfeinert.
 
@@ -223,5 +223,48 @@ Warum BHI im for-Schema („lfv >= Endwert“)? MAX = 1000 gehört noch zum Inte
 Breakpoint auf forever setzen, Programm laufen lassen.
 Im Memory-Fenster die Adresse von sieb öffnen.
 Erwartung: Bytes an Offset 2, 3, 5, 7, 11, … = 01; an 0, 1, 4, 6, 8, 9, … = 00. Insgesamt 168 Einsen, letzte bei Offset 997 (0x3E5).
-6. Nicht gelöste Aufgaben
-Woche 5: Teil 3 (Abspeichern der Primzahlen in das Feld primzahlen) ist laut Aufgabenstellung noch nicht gefordert und daher nicht umgesetzt.
+6. Woche 6: Teilfunktion „Abspeichern“
+
+In Woche 6 wurde Teil 3 (Abspeichern) in Assembler umgesetzt. Das gesiebte Feld sieb wird von 2 bis MAX durchlaufen; jede Zahl i mit sieb[i] = 1 wird als Halbwort in das Feld primzahlen geschrieben.
+
+6.1 Datenstruktur
+asm
+ANZ_PRIM   EQU     168
+           ALIGN   2                 ; gerade Adresse für Halbwörter
+primzahlen SPACE   ANZ_PRIM * 2      ; 168 Halbwörter = 336 Byte
+           ALIGN   4
+anzahl     SPACE   4                 ; Anzahl gefundener Primzahlen (1 Wort)
+
+ALIGN 2 ist nötig, weil sieb 1001 Byte (ungerade) lang ist. Ohne Ausrichtung könnte primzahlen auf einer ungeraden Adresse beginnen. Die Variable anzahl wird am Ende in den Speicher geschrieben, damit sie im Debugger sichtbar ist.
+
+6.2 Registerbelegung (Teil 3)
+Register	Inhalt
+r0	Startadresse sieb
+r1	MAX (1000)
+r3	Laufvariable i
+r7	gelesenes sieb[i]
+r8	Startadresse primzahlen
+r9	anzahl (= nächster freier Index in primzahlen)
+r10	Adresse der Variable anzahl
+
+6.3 Sprunglabel der Code-Blöcke (Fortsetzung von 5.5)
+Nr.	Struktur	Labels	Bedingung / Sprung
+06	for (Teil 3.2, Feld durchlaufen)	for_06, until_06, do_06, step_06, enddo_06	Start i = 2; CMP r3, r1 / BHI enddo_06: Ende bei i > MAX
+07	if ohne else (Teil 3.3, ist i prim?)	if_07, then_07, endif_07	CMP r7, #PRIM / BEQ then_07, sonst B endif_07
+
+Verschachtelung: for_06 enthält if_07.
+
+6.4 Adressierung beim Abspeichern
+asm
+STRH    r3, [r8, r9, LSL #1]     ; primzahlen[anzahl] = i
+
+STRH speichert die unteren 16 Bit (Halbwort). Die Adresse wird mit Register-Offset und Verschiebung berechnet: r8 + (r9 << 1) = primzahlen + anzahl * 2. Das entspricht der Formel Adresse(j) = primzahlen + j * 2 aus Abschnitt 4.
+
+6.5 Test im Debugger
+Breakpoint auf forever setzen, Programm laufen lassen.
+Im Watch-Fenster den Ausdruck *((uint16_t *)&primzahlen)@168 eintragen (Halbwörter, da 2 Byte pro Primzahl).
+Erwartung: primzahlen[0] = 2, [1] = 3, [2] = 5, …, [167] = 997.
+Variable anzahl im Watch-Fenster: Erwartung 168.
+7. Nicht gelöste Aufgaben
+
+Alle Teilaufgaben bis einschließlich Woche 6 wurden bearbeitet.

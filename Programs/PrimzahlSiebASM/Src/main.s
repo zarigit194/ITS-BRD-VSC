@@ -1,9 +1,9 @@
 ;******************** (C) COPYRIGHT HAW-Hamburg ********************************
 ;* File Name          : main.s
 ;* Author             : Silke Behn (Vorlage), Zahra (Entwurf)
-;* Version            : V2.0
-;* Date               : 29.11.2026
-;* Description        : GTP Praktikum Woche 4/5 - PrimzahlSieb
+;* Version            : V3.0
+;* Date               : 06.12.2026
+;* Description        : GTP Praktikum Woche 4/5/6 - PrimzahlSieb
 ;*                    : Berechnung aller Primzahlen von 2 bis 1000 mit dem
 ;*                    : Sieb des Eratosthenes.
 ;*                    :
@@ -11,7 +11,8 @@
 ;*                    : Woche 5: Assembler-Code fuer die Kontrollstrukturen
 ;*                    : der Teilfunktion "Sieb" (Teil 1 und 2) ergaenzt,
 ;*                    : Datenstruktur "sieb" angelegt.
-;*                    : Teil 3 (Abspeichern) folgt in einem spaeteren Termin.
+;*                    : Woche 6: Teilfunktion "Abspeichern" (Teil 3)
+;*                    : umgesetzt, Felder "primzahlen" und "anzahl" angelegt.
 ;*******************************************************************************
     EXTERN initITSboard
     EXTERN lcdPrintS            ;Display ausgabe
@@ -44,6 +45,21 @@ text	DCB	"Hallo liebes TI-Labor (asm-project)",0
         GLOBAL sieb
 sieb	SPACE	MAX + 1
 
+; --- Feld "primzahlen" (Woche 6) ---
+; ANZ_PRIM = 168 Halbwoerter (2 Byte), Adresse von primzahlen[j]
+; = Startadresse(primzahlen) + j * 2
+; ALIGN 2: sieb ist 1001 Byte lang (ungerade), daher wird hier auf
+; eine gerade Adresse aufgefuellt, damit die Halbwoerter korrekt liegen.
+        ALIGN   2
+        GLOBAL  primzahlen
+primzahlen SPACE ANZ_PRIM * 2
+
+; --- Variable "anzahl" (Woche 6) ---
+; Anzahl der gefundenen Primzahlen (Erwartung: 168), 1 Wort
+        ALIGN   4
+        GLOBAL  anzahl
+anzahl  SPACE   4
+
 ; --- Felder und Variablen ---
 ;
 ; Feld "sieb" (angelegt, s.o.):
@@ -52,7 +68,7 @@ sieb	SPACE	MAX + 1
 ;   - Inhalt: 1 = Primzahl, 0 = keine Primzahl
 ;   - Adresse von sieb[i] = Startadresse(sieb) + i * 1
 ;
-; Feld "primzahlen" (geplant, wird mit Teil 3 angelegt):
+; Feld "primzahlen" (angelegt in Woche 6, s.o.):
 ;   - ANZ_PRIM = 168 Elemente, jedes Element ist 2 Byte gross
 ;     (Halbwort, vorzeichenlos), da Werte bis 997 nicht in ein
 ;     Byte (max. 255) passen
@@ -156,7 +172,7 @@ main	PROC
         LDR     r1, =MAX            ; r1 = Obergrenze
 
 ; 1.1  sieb[0] = 0 und sieb[1] = 0
-        MOVS    r6, #GESTR
+        MOVS    r6, #GESTR     ; r6 = 0
         STRB    r6, [r0, #0]
         STRB    r6, [r0, #1]
 
@@ -263,7 +279,6 @@ endif_03
 endwhile_02
 
 ; === Teil 3: Abspeichern der Primzahlen ==============================
-; (Woche 5: noch nicht implementiert, laut Aufgabenstellung erst spaeter)
 ; Ziel: Das gesiebte Feld wird durchlaufen und jede Primzahl wird in
 ;       das Feld "primzahlen" geschrieben.
 ;
@@ -282,13 +297,57 @@ endwhile_02
 ;       wenn sieb[i] == 1:
 ;           primzahlen[anzahl] = i
 ;           anzahl = anzahl + 1
+;
+; Registerbelegung fuer Teil 3:
+;   r0 = Startadresse sieb         r7 = gelesenes sieb[i]
+;   r1 = MAX                       r8 = Startadresse primzahlen
+;   r3 = Laufvariable i            r9 = anzahl (= naechster freier Index)
+;   r10 = Adresse der Variable anzahl
+
+        LDR     r0, =sieb           ; r0 = Startadresse von sieb
+        LDR     r1, =MAX            ; r1 = Obergrenze
+        LDR     r8, =primzahlen     ; r8 = Startadresse von primzahlen
+
+; 3.1  anzahl = 0
+        MOV     r9, #0
+
+; 3.2  for (i = 2; i <= MAX; i++)
+for_06
+        MOVS    r3, #2              ; Laufvariable auf Startwert setzen: i = 2
+until_06
+        CMP     r3, r1              ; Laufvariable auf Endwert testen
+        BHI     enddo_06            ; i > MAX -> Schleife beenden
+do_06
+
+; 3.3  if (sieb[i] == PRIM)
+if_07
+        LDRB    r7, [r0, r3]        ; Auswertung der Bedingung: r7 = sieb[i]
+        CMP     r7, #PRIM
+        BEQ     then_07             ; sieb[i] == 1 -> i ist Primzahl
+        B       endif_07            ; kein else: i gestrichen -> nichts tun
+then_07
+        STRH    r3, [r8, r9, LSL #1] ; primzahlen[anzahl] = i
+                                     ; Adresse = primzahlen + anzahl * 2
+        ADD     r9, r9, #1          ; anzahl = anzahl + 1
+endif_07
+
+; 3.4  i = i + 1, zurueck zu 3.2
+step_06
+        ADDS    r3, r3, #1          ; i = i + 1
+        B       until_06
+enddo_06
+
+; Ergebnis: anzahl im Speicher ablegen (fuer den Debugger)
+        LDR     r10, =anzahl
+        STR     r9, [r10]           ; anzahl = r9 (Erwartung: 168)
 
 ; === Teil 4: Programmende ============================================
 ; Endlosschleife (aus der Vorlage), damit der Prozessor nicht in
 ; undefinierten Speicher weiterlaeuft. Das Ergebnis kann im Debugger
-; im Feld "sieb" angesehen werden (Woche 5: Breakpoint auf forever,
-; Memory-Fenster bei "sieb": 168 Bytes mit Wert 1).
-; Spaeter: im Feld "primzahlen" (anzahl sollte 168 sein).
+; im Debugger angesehen werden: Breakpoint auf forever setzen,
+; im Watch-Fenster:  *((uint16_t *)&primzahlen)@168
+; Erwartung: primzahlen[0] = 2, ..., primzahlen[167] = 997,
+; anzahl = 168.
 ;
 ; Pseudocode:
 ;   wiederhole fuer immer:
